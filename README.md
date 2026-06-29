@@ -55,7 +55,6 @@ spam-classifier/
 ├── templates/
 │   └── index.html               # Premium frontend UI
 │
-├── download_data.py             # Script to download the dataset
 ├── generate_modern_spam.py      # Data augmentation script
 ├── train.py                     # Full training pipeline
 ├── app.py                       # Flask web server
@@ -83,17 +82,7 @@ spam-classifier/
 
 ## Step-by-Step Implementation
 
-### Step 1 — Download the Dataset
-
-Run the download script to automatically fetch the data:
-
-```bash
-python download_data.py
-```
-
----
-
-### Step 2 — Augment the Data (Teachable Moment)
+### Step 1 — Augment the Data (Teachable Moment)
 
 The original 2011 dataset doesn't know modern slang (like "this site is legit"). We inject custom modern spam into the dataset to make it robust against adversarial attacks:
 
@@ -103,7 +92,7 @@ python generate_modern_spam.py
 
 ---
 
-### Step 3 — Train the Model
+### Step 2 — Train the Model
 
 In `train.py`, we load the data, vectorize it, and train a Multinomial Naive Bayes model:
 
@@ -124,14 +113,13 @@ X_train, X_test, y_train, y_test = train_test_split(df['message'], df['label'], 
 # Vectorize
 vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
 X_train_vec = vectorizer.fit_transform(X_train)
-X_test_vec = vectorizer.transform(X_test)
 
 # Train
 model = MultinomialNB()
 model.fit(X_train_vec, y_train)
 
 # Evaluate
-y_pred = model.predict(X_test_vec)
+y_pred = model.predict(vectorizer.transform(X_test))
 print(f"Accuracy: {accuracy_score(y_test, y_pred) * 100:.2f}%")
 print(classification_report(y_test, y_pred))
 
@@ -147,7 +135,7 @@ python train.py
 
 ---
 
-### Step 4 — Run the Web App (`app.py`)
+### Step 3 — Run the Web App (`app.py`)
 
 Start the Flask backend:
 
@@ -172,7 +160,6 @@ Open your browser to `http://localhost:5000`.
 
 ## Project Deliverables
 
-- [x] `download_data.py` — script to fetch the UCI dataset
 - [x] `generate_modern_spam.py` — script for data augmentation
 - [x] `train.py` — full training pipeline with evaluation
 - [x] `model.pkl` & `vectorizer.pkl` — saved AI files

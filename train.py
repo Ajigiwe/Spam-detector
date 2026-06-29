@@ -2,52 +2,32 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, classification_report
 import joblib
-import seaborn as sns
-import matplotlib.pyplot as plt
 
+# Load dataset (TSV format without header row: 'label' tab 'message')
 print("Loading dataset...")
-# The dataset is tab-separated with no header
 df = pd.read_csv('dataset/spam.csv', sep='\t', header=None, names=['label', 'message'])
 
-print(f"Dataset shape: {df.shape}")
-print(df['label'].value_counts())
+# Split dataset into training (80%) and testing (20%) sets
+X_train, X_test, y_train, y_test = train_test_split(df['message'], df['label'], test_size=0.2, random_state=42)
 
-X = df['message']
-y = df['label']
-
-print("Splitting data...")
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-print("Vectorizing text using TF-IDF...")
+# Convert text documents to a matrix of TF-IDF features. 
+# Remove common English stop words and limit vocabulary size to 5,000 features.
+print("Vectorizing & training Multinomial Naive Bayes...")
 vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
 X_train_vec = vectorizer.fit_transform(X_train)
-X_test_vec = vectorizer.transform(X_test)
 
-print("Training Multinomial Naive Bayes model...")
+# Initialize and fit the Multinomial Naive Bayes classifier
 model = MultinomialNB()
 model.fit(X_train_vec, y_train)
 
-print("Evaluating...")
-y_pred = model.predict(X_test_vec)
-accuracy = accuracy_score(y_test, y_pred)
-print(f"\nAccuracy: {accuracy * 100:.2f}%\n")
+# Evaluate the model on the test dataset
+y_pred = model.predict(vectorizer.transform(X_test))
+print(f"Accuracy: {accuracy_score(y_test, y_pred) * 100:.2f}%")
 print(classification_report(y_test, y_pred))
 
-# Save Confusion Matrix
-cm = confusion_matrix(y_test, y_pred)
-sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=model.classes_, yticklabels=model.classes_)
-plt.title('Spam Classifier - Confusion Matrix')
-plt.ylabel('Actual')
-plt.xlabel('Predicted')
-plt.tight_layout()
-plt.savefig('confusion_matrix.png')
-print("Saved confusion_matrix.png")
-plt.close()
-
+# Serialize and save both the model and the vectorizer for inference in app.py
 print("Saving model and vectorizer...")
 joblib.dump(model, 'model.pkl')
 joblib.dump(vectorizer, 'vectorizer.pkl')
-
-print("Done! Ready for app.py.")
